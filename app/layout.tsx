@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   title: "Santhosh Raj | Full Stack & Backend Developer",
   description:
     "Portfolio of Santhosh Raj — Full Stack & Backend Developer specializing in Python, Next.js, FastAPI, PostgreSQL, and clean web applications.",
+  icons: {
+    icon: "/srk-logo.png",
+    shortcut: "/srk-logo.png",
+    apple: "/srk-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
