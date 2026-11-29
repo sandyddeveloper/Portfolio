@@ -52,7 +52,7 @@ export function DeadpoolHero({ onBookNow, onExplore }: DeadpoolHeroProps) {
   const PORTFOLIO_ROLES = [
     {
       title: "BACKEND DEVELOPER",
-      detail: "FastAPI • Node.js • PostgreSQL",
+      detail: "FastAPI • Django • PostgreSQL",
     },
     {
       title: "PYTHON DEVELOPER",
@@ -64,7 +64,7 @@ export function DeadpoolHero({ onBookNow, onExplore }: DeadpoolHeroProps) {
     },
     {
       title: "SOFTWARE ENGINEER",
-      detail: "System Design • Docker • Cloud",
+      detail: "System Design • REST APIs • Cloud",
     },
   ];
 
@@ -370,7 +370,7 @@ export function DeadpoolHero({ onBookNow, onExplore }: DeadpoolHeroProps) {
               >
                 <span>PYTHON 3.12</span>
                 <span className="hidden min-[400px]:inline">FASTAPI</span>
-                <span className="hidden sm:inline">POSTGRESQL • REDIS • DOCKER</span>
+                <span className="hidden sm:inline">POSTGRESQL • REDIS • CELERY</span>
                 <span>CLEAN CODE</span>
                 <span className="hidden md:inline">NEXT.JS • TYPESCRIPT</span>
                 <span

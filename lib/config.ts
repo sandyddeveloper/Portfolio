@@ -12,3 +12,8 @@ export const featuredProjectTitle =
 
 export const secondProjectTitle =
   process.env.NEXT_PUBLIC_PROJECT_2_TITLE ?? "Confidential App";
+
+export const SOCIAL_LINKS = {
+  github: "https://github.com/sandyddeveloper",
+  linkedin: "https://www.linkedin.com/in/santhoshraj-dev/",
+} as const;

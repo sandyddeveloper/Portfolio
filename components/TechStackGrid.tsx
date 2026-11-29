@@ -22,17 +22,17 @@ const TECH_ROWS: TechItem[][] = [
     { name: "HTML5", iconSrc: "/tech/html5.svg" },
     { name: "CSS3", iconSrc: "/tech/css3.svg" },
     { name: "React", iconSrc: "/tech/react.svg" },
+    { name: "React Native", iconSrc: "/tech/react.svg" },
     { name: "Next.js", iconSrc: "/tech/nextjs.svg" },
     { name: "Vite", iconSrc: "/tech/vite.svg" },
     { name: "Tailwind", iconSrc: "/tech/tailwind.svg" },
-    { name: "Bootstrap", iconSrc: "/tech/bootstrap.svg" },
     { name: "shadcn/ui", iconSrc: "/tech/shadcn.svg" },
     { name: "Aceternity", iconSrc: "/tech/aceternity.svg" },
   ],
 
   // ROW 2: 10 Items - Backend, Services, Data & APIs
   [
-    { name: "Node.js", iconSrc: "/tech/nodejs.svg" },
+    { name: "FastAPI", iconSrc: "/tech/restapi.svg" },
     { name: "Django", iconSrc: "/tech/django.svg" },
     { name: "Flask", iconSrc: "/tech/flask.svg" },
     { name: "Celery", iconSrc: "/tech/celery.svg" },
