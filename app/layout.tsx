@@ -19,13 +19,29 @@ const bebasNeue = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://santhoshraj.dev"
+  ),
   title: "Santhosh Raj | Full Stack & Backend Developer",
   description:
-    "Portfolio of Santhosh Raj — Full Stack & Backend Developer specializing in Python, Next.js, FastAPI, PostgreSQL, and clean web applications.",
+    "Portfolio of Santhosh Raj — Full Stack & Backend Developer specializing in Python, Django DRF, FastAPI, Next.js, PostgreSQL, and AI systems.",
   icons: {
     icon: "/srk-logo.png",
     shortcut: "/srk-logo.png",
     apple: "/srk-logo.png",
+  },
+  openGraph: {
+    title: "Santhosh Raj K | Full Stack & Backend Developer",
+    description:
+      "Building scalable Python/Django backends, real-time systems, computer vision pipelines, and modern Next.js applications.",
+    type: "website",
+    siteName: "SRK Portfolio",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Santhosh Raj K | Full Stack & Backend Developer",
+    description:
+      "Full Stack & Backend Developer specializing in Python, Django DRF, FastAPI, Next.js, and PostgreSQL.",
   },
 };
 

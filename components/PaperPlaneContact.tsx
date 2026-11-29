@@ -257,6 +257,18 @@ export function PaperPlaneContact({
   const handleSend = () => {
     if (!note.trim()) return;
 
+    // Fire real-time notification to Telegram & F.R.I.D.A.Y. mobile app
+    fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: email.trim(),
+        note: note.trim(),
+      }),
+    }).catch(() => {
+      // Non-blocking: UI receipt still completes cleanly
+    });
+
     // Stage 1: Sheet emerges
     setStep("SHEET");
     playTone("fold");

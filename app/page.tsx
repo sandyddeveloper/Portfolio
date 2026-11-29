@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import BackgroundCubesGridSection from "@/components/LoadingBackground";
 import { MainPage } from "@/components/MainPage";
@@ -22,12 +22,46 @@ type AppState =
   | "BLACKOUT"        // Sudden blackout stillness (350ms)
   | "MAIN";           // Clean minimalist main page reveals
 
+const subscribeIntroSeen = (cb: () => void) => {
+  window.addEventListener("storage", cb);
+  return () => window.removeEventListener("storage", cb);
+};
+const getIntroSeenSnapshot = () => {
+  try {
+    return sessionStorage.getItem("portfolio_intro_seen") === "1";
+  } catch {
+    return false;
+  }
+};
+const getIntroSeenServerSnapshot = () => false;
+
 export default function Home() {
-  // Starts directly on the Loading screen, but loader waits until user gives sound choice
+  const introAlreadySeen = useSyncExternalStore(
+    subscribeIntroSeen,
+    getIntroSeenSnapshot,
+    getIntroSeenServerSnapshot
+  );
+
+  // Starts directly on the Loading screen, or jumps to MAIN if already seen in this session
   const [appState, setAppState] = useState<AppState>("LOADING");
+  const [forceReplay, setForceReplay] = useState<boolean>(false);
+  const effectiveState: AppState =
+    introAlreadySeen && !forceReplay ? "MAIN" : appState;
+
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(true);
   const [showAlertBox, setShowAlertBox] = useState<boolean>(true);
   const [loaderStarted, setLoaderStarted] = useState<boolean>(false);
+
+  const handleSkipIntro = () => {
+    try {
+      sessionStorage.setItem("portfolio_intro_seen", "1");
+    } catch {
+      // Ignore storage errors
+    }
+    setShowAlertBox(false);
+    setForceReplay(false);
+    setAppState("MAIN");
+  };
 
   // Preload all hero, about, and project images silently during the intro sequence
   // so MainPage renders instantaneously with zero image pop-in
@@ -85,18 +119,18 @@ export default function Home() {
 
   // Step 2: After button expands (850ms) -> show Fullscreen ElectricLogo
   useEffect(() => {
-    if (appState !== "EXPANDING") return;
+    if (effectiveState !== "EXPANDING") return;
 
     const timer = setTimeout(() => {
       setAppState("ELECTRIC_INTRO");
     }, 850);
 
     return () => clearTimeout(timer);
-  }, [appState]);
+  }, [effectiveState]);
 
   // Step 3: ElectricLogo charges up with electric sound for 3.0 seconds -> then trigger flash
   useEffect(() => {
-    if (appState !== "ELECTRIC_INTRO") return;
+    if (effectiveState !== "ELECTRIC_INTRO") return;
 
     // Start authentic high-voltage electric humming & crackling sound (if enabled)
     const stopHum = playElectricHum(3.0);
@@ -109,11 +143,11 @@ export default function Home() {
       stopHum();
       clearTimeout(timer);
     };
-  }, [appState]);
+  }, [effectiveState]);
 
   // Step 4: Flash with explosive lightning crack & thunder boom (280ms) -> sudden blackout
   useEffect(() => {
-    if (appState !== "FLASH") return;
+    if (effectiveState !== "FLASH") return;
 
     // Trigger explosive lightning crack & thunder boom (if enabled)
     playLightningFlashSound();
@@ -123,20 +157,32 @@ export default function Home() {
     }, 320);
 
     return () => clearTimeout(timer);
-  }, [appState]);
+  }, [effectiveState]);
 
   // Step 5: Blackout lasts 350ms -> reveals clean main page
   useEffect(() => {
-    if (appState !== "BLACKOUT") return;
+    if (effectiveState !== "BLACKOUT") return;
 
     const timer = setTimeout(() => {
+      try {
+        sessionStorage.setItem("portfolio_intro_seen", "1");
+      } catch {
+        // Ignore
+      }
+      setForceReplay(false);
       setAppState("MAIN");
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [appState]);
+  }, [effectiveState]);
 
   const handleReplayIntro = () => {
+    try {
+      sessionStorage.removeItem("portfolio_intro_seen");
+    } catch {
+      // Ignore
+    }
+    setForceReplay(true);
     setShowAlertBox(false);
     setLoaderStarted(true);
     setAppState("LOADING");
@@ -144,15 +190,26 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen w-full bg-[#000000] overflow-x-clip">
+      {/* Subtle Skip Intro button during intro stages */}
+      {effectiveState !== "MAIN" && effectiveState !== "FLASH" && effectiveState !== "BLACKOUT" && (
+        <button
+          type="button"
+          onClick={handleSkipIntro}
+          className="fixed bottom-5 right-5 z-50 px-3.5 py-1.5 rounded-full bg-black/75 hover:bg-white/15 border border-white/15 hover:border-white/40 text-neutral-300 hover:text-white font-mono text-[11px] tracking-wider uppercase backdrop-blur-md transition-all cursor-pointer"
+        >
+          Skip Intro →
+        </button>
+      )}
+
       {/* Top alert box asking for sound choice using loading screen theme */}
       <AnimatePresence>
-        {showAlertBox && appState === "LOADING" && (
+        {showAlertBox && effectiveState === "LOADING" && (
           <AudioAlertBox onSelect={handleAlertChoice} />
         )}
       </AnimatePresence>
 
       {/* 1. Intro Preloader Stage */}
-      {appState === "LOADING" && (
+      {effectiveState === "LOADING" && (
         <div className="relative z-10 w-full min-h-screen">
           <BackgroundCubesGridSection
             onIntroComplete={handleIntroComplete}
@@ -166,7 +223,7 @@ export default function Home() {
       )}
 
       {/* 2. Seamless Dimensional Button Expansion (Morphs button from 250x48 to Fullscreen) */}
-      {appState === "EXPANDING" && (
+      {effectiveState === "EXPANDING" && (
         <div className="relative z-10 w-full min-h-screen">
           <BackgroundCubesGridSection
             isExpanding={true}
@@ -204,7 +261,7 @@ export default function Home() {
       )}
 
       {/* 3. Enhanced ElectricLogo Fullscreen Showcase on Pure Black Background */}
-      {appState === "ELECTRIC_INTRO" && (
+      {effectiveState === "ELECTRIC_INTRO" && (
         <motion.div
           key="electric-intro-stage"
           initial={{ opacity: 0 }}
@@ -253,7 +310,7 @@ export default function Home() {
       )}
 
       {/* 4. Multi-Strobe Photorealistic Lightning Flash with Supersonic Shockwave */}
-      {appState === "FLASH" && (
+      {effectiveState === "FLASH" && (
         <motion.div
           key="lightning-flash"
           initial={{ opacity: 0 }}
@@ -289,7 +346,7 @@ export default function Home() {
       )}
 
       {/* 5. Total Pitch-Black Blackout */}
-      {appState === "BLACKOUT" && (
+      {effectiveState === "BLACKOUT" && (
         <div
           key="pitch-blackout"
           className="fixed inset-0 z-50 pointer-events-none bg-[#000000]"
@@ -298,7 +355,7 @@ export default function Home() {
 
       {/* 6. Clean Minimalist Main Page Reveal with GlowCursor */}
       <AnimatePresence mode="wait">
-        {appState === "MAIN" && (
+        {effectiveState === "MAIN" && (
           <motion.div
             key="main-portfolio-page"
             initial={{ opacity: 0 }}

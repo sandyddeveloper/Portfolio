@@ -50,6 +50,27 @@ function getOfflineFallback(query: string): string {
   return "I'm **F.I.R.D.A.Y**, Santhosh's portfolio assistant! Ask me about his **skills**, **experience at datamoo.ai**, **featured projects**, **BCA 2024 education**, or how to **connect**.";
 }
 
+export async function GET() {
+  if (!isOnlineMode) {
+    return Response.json({ online: true, mode: "local" });
+  }
+
+  const aiServerUrl = process.env.AI_SERVER_URL?.trim().replace(/\/+$/, "");
+  if (!aiServerUrl) {
+    return Response.json({ online: false, mode: "unconfigured" });
+  }
+
+  try {
+    const res = await fetch(`${aiServerUrl}/health`, {
+      signal: AbortSignal.timeout(2000),
+      cache: "no-store",
+    });
+    return Response.json({ online: res.ok, mode: res.ok ? "mobile" : "offline" });
+  } catch {
+    return Response.json({ online: false, mode: "offline" });
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
