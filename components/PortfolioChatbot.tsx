@@ -39,6 +39,7 @@ export function PortfolioChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [serverStatus, setServerStatus] = useState<"checking" | "online" | "offline">("checking");
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -56,6 +57,24 @@ export function PortfolioChatbot() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    fetch("/api/chat", { method: "GET" })
+      .then((r) => r.json())
+      .then((data: { online?: boolean }) => {
+        if (!cancelled) {
+          setServerStatus(data.online ? "online" : "offline");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setServerStatus("offline");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   const sendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
@@ -188,13 +207,25 @@ export function PortfolioChatbot() {
                     F.I.R.D.A.Y
                   </h3>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        serverStatus === "online"
+                          ? "bg-emerald-500 animate-pulse"
+                          : serverStatus === "offline"
+                          ? "bg-amber-500"
+                          : "bg-neutral-400 animate-pulse"
+                      }`}
+                    />
                     <span
                       className={`text-[10px] font-mono ${
                         isDark ? "text-neutral-400" : "text-slate-500"
                       }`}
                     >
-                      Fast Mode • &lt;5s
+                      {serverStatus === "online"
+                        ? "Online • <5s"
+                        : serverStatus === "offline"
+                        ? "Offline"
+                        : "Checking..."}
                     </span>
                   </div>
                 </div>
