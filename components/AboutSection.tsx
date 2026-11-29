@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, GraduationCap } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { isHireEnabled } from "@/lib/config";
 
@@ -35,7 +35,7 @@ export function AboutSection({ onGetInTouch }: AboutSectionProps) {
       id: "workspace",
       category: "DELIVERY",
       title: "DevOps & Tooling",
-      detail: "Docker | Git | CI/CD | Linux",
+      detail: "Git | GitHub | CI/CD | Linux",
       image: "/about/workspace.jpg",
       alt: "Clean modern developer workspace and notebooks",
     },
@@ -62,6 +62,7 @@ export function AboutSection({ onGetInTouch }: AboutSectionProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
+              className="flex flex-wrap items-center gap-3"
             >
               <span
                 className={`font-semibold tracking-wide text-sm sm:text-base inline-block ${
@@ -69,6 +70,21 @@ export function AboutSection({ onGetInTouch }: AboutSectionProps) {
                 }`}
               >
                 A Bit About Me
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium border ${
+                  isDark
+                    ? "bg-white/[0.04] border-white/10 text-neutral-300"
+                    : "bg-purple-50 border-purple-200 text-purple-900"
+                }`}
+              >
+                <GraduationCap
+                  className={`w-3.5 h-3.5 ${
+                    isDark ? "text-red-400" : "text-purple-600"
+                  }`}
+                />
+                <span>BCA Graduate • 2024</span>
               </span>
             </motion.div>
 

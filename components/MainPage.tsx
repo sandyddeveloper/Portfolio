@@ -13,6 +13,7 @@ import { DeadpoolHero } from "./DeadpoolHero";
 import { AboutSection } from "./AboutSection";
 import { ProjectShowcase } from "./ProjectShowcase";
 import { Footer } from "./Footer";
+import { PortfolioChatbot } from "./PortfolioChatbot";
 import { isHireEnabled } from "@/lib/config";
 
 interface MainPageProps {
@@ -204,6 +205,9 @@ export function MainPage({}: MainPageProps) {
 
         {/* Floating Social Dock at Bottom Left */}
         <SocialDock position="bottom-left" />
+
+        {/* Floating Portfolio AI Chatbot at Bottom Right */}
+        <PortfolioChatbot />
 
         {/* Contact & Hire Sidebar Drawer */}
         <ContactSidebar

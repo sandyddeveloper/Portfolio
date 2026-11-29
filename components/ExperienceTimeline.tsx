@@ -47,7 +47,7 @@ export function ExperienceTimeline() {
                 isDark ? "text-neutral-300" : "text-slate-600"
               }`}
             >
-              Building full-stack web applications and AI-driven features at datamoo.ai. I work across the stack—crafting clean, responsive user interfaces in Next.js and writing reliable backend services and APIs in Python and Node.js.
+              Building full-stack web applications and AI-driven features at datamoo.ai. I work across the stack—crafting clean, responsive user interfaces in Next.js and writing reliable backend services and APIs in Python, Django DRF, and FastAPI.
             </p>
 
             {/* Key Accomplishments */}
@@ -89,7 +89,7 @@ export function ExperienceTimeline() {
                   ▹
                 </span>
                 <span>
-                  Configured Redis caching to reduce database load, improved SQL query performance, and helped containerize services with Docker.
+                  Configured Redis caching to reduce database load, improved SQL query performance, and built background job pipelines with Celery.
                 </span>
               </div>
             </div>
