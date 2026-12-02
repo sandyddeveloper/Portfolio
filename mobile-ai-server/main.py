@@ -9,10 +9,11 @@ from typing import AsyncGenerator
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from starlette.applications import Starlette
+from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse, StreamingResponse
+from starlette.routing import Route
 
 load_dotenv()
 
@@ -52,12 +53,11 @@ async def warmup_models() -> None:
                 timeout=10.0,
             )
         except Exception:
-            # Ollama may still be booting; first request will load it
             pass
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(_app: Starlette):
     global BOTS, http_client
     BOTS = load_bots()
     http_client = httpx.AsyncClient(
@@ -69,73 +69,61 @@ async def lifespan(_app: FastAPI):
         await http_client.aclose()
 
 
-app = FastAPI(title="Mobile Multi-Bot Ollama Gateway", lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
-)
-
-
-class ChatMessage(BaseModel):
-    role: str = Field(..., pattern="^(user|assistant)$")
-    content: str = Field(..., min_length=1, max_length=800)
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=600)
-    history: list[ChatMessage] = Field(default_factory=list, max_length=6)
-
-
-def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
-    if API_KEY and x_api_key != API_KEY:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing API key",
-        )
-
-
-def enforce_rate_limit(request: Request) -> None:
+def enforce_rate_limit(request: Request) -> JSONResponse | None:
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     bucket = RATE_BUCKETS[client_ip]
     while bucket and now - bucket[0] > 60.0:
         bucket.popleft()
     if len(bucket) >= RATE_LIMIT_PER_MIN:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Rate limit exceeded",
-        )
+        return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429)
     bucket.append(now)
+    return None
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok", "bots": list(BOTS.keys())}
+async def health(_request: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok", "bots": list(BOTS.keys())})
 
 
-@app.post("/v1/chat/{bot_id}")
-async def chat_with_bot(
-    bot_id: str,
-    payload: ChatRequest,
-    request: Request,
-    _: None = Depends(verify_api_key),
-):
-    enforce_rate_limit(request)
+async def chat_with_bot(request: Request):
+    # 1. API Key auth
+    if API_KEY and request.headers.get("x-api-key") != API_KEY:
+        return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
 
+    # 2. Rate limiting
+    rate_err = enforce_rate_limit(request)
+    if rate_err is not None:
+        return rate_err
+
+    bot_id = request.path_params.get("bot_id", "")
     bot = BOTS.get(bot_id)
     if not bot:
-        raise HTTPException(status_code=404, detail=f"Unknown bot '{bot_id}'")
+        return JSONResponse({"detail": f"Unknown bot '{bot_id}'"}, status_code=404)
 
     if not http_client:
-        raise HTTPException(status_code=503, detail="HTTP client not ready")
+        return JSONResponse({"detail": "HTTP client not ready"}, status_code=503)
 
-    # Serve cached response instantly when history is empty
-    cache_key = (bot_id, payload.message.strip().lower())
-    if not payload.history and cache_key in RESPONSE_CACHE:
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"detail": "Invalid JSON body"}, status_code=400)
+
+    message = str(payload.get("message", "")).strip()
+    if not message or len(message) > 600:
+        return JSONResponse({"detail": "Message must be 1-600 chars"}, status_code=400)
+
+    raw_history = payload.get("history") or []
+    history = [
+        {"role": item["role"], "content": str(item["content"])[:800]}
+        for item in raw_history[-4:]
+        if isinstance(item, dict)
+        and item.get("role") in ("user", "assistant")
+        and item.get("content")
+    ]
+
+    # 3. Serve cached response instantly when history is empty
+    cache_key = (bot_id, message.lower())
+    if not history and cache_key in RESPONSE_CACHE:
         cached_at, cached_reply = RESPONSE_CACHE[cache_key]
         if time.monotonic() - cached_at < CACHE_TTL_SEC:
             async def cached_stream() -> AsyncGenerator[bytes, None]:
@@ -144,9 +132,8 @@ async def chat_with_bot(
             return StreamingResponse(cached_stream(), media_type="text/plain; charset=utf-8")
 
     messages = [{"role": "system", "content": bot["system_prompt"]}]
-    for item in payload.history[-4:]:
-        messages.append({"role": item.role, "content": item.content})
-    messages.append({"role": "user", "content": payload.message})
+    messages.extend(history)
+    messages.append({"role": "user", "content": message})
 
     ollama_payload = {
         "model": bot.get("model", "qwen2.5:0.5b"),
@@ -182,11 +169,26 @@ async def chat_with_bot(
                         break
         except Exception:
             if not collected:
-                raise HTTPException(
-                    status_code=504, detail="Ollama inference timed out or unavailable"
-                )
+                yield b"AI server timed out or Ollama is busy."
         finally:
-            if collected and not payload.history:
+            if collected and not history:
                 RESPONSE_CACHE[cache_key] = (time.monotonic(), "".join(collected))
 
     return StreamingResponse(token_stream(), media_type="text/plain; charset=utf-8")
+
+
+app = Starlette(
+    routes=[
+        Route("/health", health, methods=["GET"]),
+        Route("/v1/chat/{bot_id}", chat_with_bot, methods=["POST"]),
+    ],
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)

@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4200);
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     try {
       const upstream = await fetch(
