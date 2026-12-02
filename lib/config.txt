@@ -1,0 +1,15 @@
+enable_hire=false
+enable_blur=true
+enable_ai_online=true
+
+
+# Real-Time Contact Alerts (Telegram Bot + F.R.I.D.A.Y. Android App)
+# TELEGRAM_BOT_TOKEN=your-bot-token
+# TELEGRAM_CHAT_ID=your-chat-id
+
+FRIDAY_APP_URL=https://friday.nextbin.sbs
+FRIDAY_PHONEBOX_TOKEN=aad57706a3e4623c75d110522672b95ab397902a83b5a4dd
+enable_ai_online=true
+AI_SERVER_URL=https://ai.nextbin.sbs
+AI_SERVER_API_KEY=5a578fb2ca734e48b7031eaa892fa6cd6b2cb9c15648736f
+AI_BOT_ID=portfolio
